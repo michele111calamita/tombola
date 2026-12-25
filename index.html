@@ -149,13 +149,13 @@ const PREFIX = 'tombola-famiglia-v1/';
 
 const PRIZES = ['Ambo','Terno','Quaterna','Cinquina','Tombola'];
 const SHARE = [10,15,20,25,30]; // % del montepremi
-const PRICES = [0,10,20,50,100,200]; // centesimi a cartella
+const PRICES = [0,100,200,300,500,1000]; // centesimi a cartella, solo euro interi
 const SMORFIA = `L'Italia|La bambina|La gatta|Il maiale|La mano|Quella che guarda in terra|Il vaso|La Madonna|La figliolanza|I fagioli|I topolini|Il soldato|Sant'Antonio|L'ubriaco|Il ragazzo|Il sedere|La disgrazia|Il sangue|La risata|La festa|La donna nuda|Il pazzo|Lo scemo|Le guardie|Natale|Nannina|Il vaso da notte|Il seno|Il padre dei bambini|Le palle del tenente|Il padrone di casa|Il capitone|Gli anni di Cristo|La testa|L'uccellino|Le nacchere|Il monaco|Le botte|Il cappio al collo|L'ernia|Il coltello|Il caffè|Donna affacciata al balcone|Le prigioni|Il vino buono|I denari|Il morto|Il morto che parla|Il pezzo di carne|Il pane|Il giardino|La mamma|Il vecchio|Il cappello|La musica|La caduta|Il gobbo|Il pacco|I peli|Il lamento|Il cacciatore|Il morto ammazzato|La sposa|La marsina|Il pianto|Le due zitelle|Il totano nella chitarra|La zuppa cotta|Sottosopra|Il palazzo|L'omaccio|La meraviglia|L'ospedale|La grotta|Pulcinella|La fontana|I diavoli|La bella ragazza|Il ladro|La bocca|I fiori|La tavola imbandita|Il maltempo|La chiesa|Le anime del purgatorio|Il negozio|I pidocchi|I caciocavalli|La vecchia|La paura`.split('|');
 
 /* ---------- utilità ---------- */
 const $ = s => document.querySelector(s), app = $('#app'), dock = $('#dock');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const euro = c => (c/100).toLocaleString('it-IT',{style:'currency',currency:'EUR'});
+const euro = c => (c/100).toLocaleString('it-IT',{maximumFractionDigits:2}) + ' €';
 const rnd = n => { const a = new Uint32Array(1), max = Math.floor(2**32/n)*n; do crypto.getRandomValues(a); while(a[0] >= max); return a[0] % n };
 const code5 = () => Array.from({length:5}, () => 'ABCDEFGHJKLMNPQRSTUVWXYZ'[rnd(24)]).join('');
 const load = (k,d) => { try { return JSON.parse(localStorage.getItem('tmb_'+k)) ?? d } catch { return d } };
@@ -192,7 +192,11 @@ if(ses && linkCode && ses.room !== linkCode) ses = null;
 const isHost = () => !!ses?.host;
 const mine = () => S?.players.find(p => p.id === uid);
 const active = () => S.players.filter(p => !p.wait && p.seeds?.length);
-const amounts = () => { const pot = S.players.filter(p => !p.wait).reduce((a,p) => a + p.n, 0) * S.opts.price; const a = SHARE.map(x => Math.floor(pot*x/100)); a[4] = pot - a[0]-a[1]-a[2]-a[3]; return a };
+const pot = () => S.phase !== 'lobby' && S.pot != null ? S.pot : S.players.filter(p => !p.wait).reduce((a,p) => a + p.n, 0) * S.opts.price; // fissato all'avvio della partita
+/* premi in euro interi: almeno 1 € a testa se il montepremi basta, il resto in proporzione, l'avanzo alla tombola */
+const amounts = () => { const e = Math.floor(pot()/100); if(e < 5) return SHARE.map((_,i) => i >= 5-e ? 100 : 0);
+  const a = SHARE.map(x => 1 + Math.floor((e-5)*x/100)); a[4] = e - a[0]-a[1]-a[2]-a[3]; return a.map(x => x*100) };
+const tie = k => k > 1 ? ` da dividere in ${k}` : '';
 
 /* ---------- rete ---------- */
 const topic = t => PREFIX + ses.room + '/' + t;
@@ -244,7 +248,7 @@ function createRoom(){
 }
 function start(){
   deck = Array.from({length:90}, (_,i) => i+1); for(let i = 89; i > 0; i--){ const j = rnd(i+1); [deck[i],deck[j]] = [deck[j],deck[i]] }
-  commit(() => { Object.assign(S, {phase:'play', g:S.g+1, draws:[], open:0, wonAt:0, wins:[], every:0});
+  commit(() => { S.players.forEach(p => { p.wait = false }); S.pot = S.players.reduce((a,p) => a + p.n, 0) * S.opts.price; Object.assign(S, {phase:'play', g:S.g+1, draws:[], open:0, wonAt:0, wins:[], every:0});
     S.players.forEach(p => { p.wait = false; p.seeds = Array.from({length:p.n}, () => rnd(2**31)) }) });
   tab = mine().n ? 'cards' : 'board'; draw();
 }
@@ -285,7 +289,7 @@ function react(old){
 let popT; function hidePop(){ clearTimeout(popT); $('#pop').classList.remove('show') }
 function popWin(ws){
   const p = ws.at(-1).p, all = S.wins.filter(w => w.p === p), names = all.map(w => w.name).join(', '), am = amounts()[p];
-  $('#pop').innerHTML = `<div><h2>${PRIZES[p]}!</h2><p>${esc(names)}</p>${am ? `<small>${euro(Math.floor(am/all.length))}${all.length > 1 ? ' a testa' : ''}</small>` : ''}</div>` + (p === 4 || all.some(w => w.id === uid) ? Array.from({length:22}, () => `<i style="left:${Math.random()*100}%;animation-duration:${1.6+Math.random()*2}s;animation-delay:${Math.random()*.8}s"></i>`).join('') : '');
+  $('#pop').innerHTML = `<div><h2>${PRIZES[p]}!</h2><p>${esc(names)}</p>${am ? `<small>${euro(am)}${tie(all.length)}</small>` : ''}</div>` + (p === 4 || all.some(w => w.id === uid) ? Array.from({length:22}, () => `<i style="left:${Math.random()*100}%;animation-duration:${1.6+Math.random()*2}s;animation-delay:${Math.random()*.8}s"></i>`).join('') : '');
   $('#pop').classList.add('show'); clearTimeout(popT); popT = setTimeout(hidePop, p === 4 ? 6500 : 3600);
   speak(`${PRIZES[p]}! ${names}`); if(all.some(w => w.id === uid)) navigator.vibrate?.([120,60,120,60,240]);
 }
@@ -323,7 +327,7 @@ function lobby(){
   ${isHost() ? `<div class="row" style="flex-wrap:wrap;padding:8px 0"><span><b>Prezzo a cartella, in euro</b></span><div class="seg" style="flex:1 1 100%;justify-content:space-between">${PRICES.map(c => `<button data-a="price" data-c="${c}" aria-pressed="${o.price === c}">${c ? (c/100).toLocaleString('it-IT',{minimumFractionDigits:c%100 ? 2 : 0})  : 'Gratis'}</button>`).join('')}</div></div>
   <div class="row"><span><b>Vincite assegnate da sole</b><small>${o.auto ? 'L\'app riconosce ambo, terno e gli altri.' : 'Vince solo chi preme il pulsante in tempo.'}</small></span>${sw('autowin', o.auto, 'Vincite assegnate da sole')}</div>`
   : `<div class="row"><span><b>${o.price ? euro(o.price) + ' a cartella' : 'Si gioca gratis'}</b><small>${o.auto ? 'L\'app riconosce le vincite da sola.' : 'Quando fai ambo, premi il pulsante: vince chi chiama.'}</small></span></div>`}</section>`;
-  if(o.price && tot) app.innerHTML += `<section class="sheet"><h2>Montepremi ${euro(o.price*tot)}</h2>${amounts().map((a,i) => `<div class="row" style="min-height:40px"><span>${PRIZES[i]}</span><b>${euro(a)}</b></div>`).join('')}</section>`;
+  if(o.price && tot) app.innerHTML += `<section class="sheet"><h2>Montepremi ${euro(pot())}</h2>${amounts().map((a,i) => `<div class="row" style="min-height:40px"><span>${PRIZES[i]}</span><b>${euro(a)}</b></div>`).join('')}</section>`;
   setDock(isHost() ? `<button class="btn" data-a="start" ${tot ? '' : 'disabled'}>Inizia la partita</button>` : `<p style="text-align:center;font-weight:600">${p ? 'Sei dentro. Si parte quando chi conduce dà il via.' : 'Sto entrando…'}</p>`);
 }
 function setDock(h){ dock.innerHTML = h ? `<div class="dock"><div>${h}</div></div>` : ''; document.body.classList.toggle('has-dock', !!h) }
@@ -353,7 +357,7 @@ function game(){
    : `<button class="btn" data-a="draw" ${S.draws.length >= 90 ? 'disabled' : ''}>${S.draws.length >= 90 ? 'Numeri finiti' : 'Estrai un numero'}</button><div class="two"><span>${S.draws.length} estratti<br><button data-a="again" style="text-decoration:underline;min-height:32px;padding:0">${arm === 'again' ? 'Sicuro? Annullo la partita' : 'Ricomincia'}</button></span><div class="seg" role="group" aria-label="Estrazione automatica">${[0,4,6,9].map(s => `<button data-a="every" data-s="${s}" aria-pressed="${S.every === s}">${s ? s+' s' : 'A mano'}</button>`).join('')}</div></div>`
    : S.phase === 'end' ? '<p style="text-align:center;font-weight:600">Aspetta la prossima partita: resti nella stanza.</p>' : ''));
 }
-const wins = () => S.wins.map(w => { const k = S.wins.filter(x => x.p === w.p).length, a = amounts()[w.p]; return `<div class="row" style="min-height:44px"><span><b>${PRIZES[w.p]}</b> ${esc(w.name)}</span><span>${a ? euro(Math.floor(a/k)) : 'cartella ' + w.card}</span></div>` }).join('');
+const wins = () => S.wins.map(w => { const k = S.wins.filter(x => x.p === w.p).length, a = amounts()[w.p]; return `<div class="row" style="min-height:44px"><span><b>${PRIZES[w.p]}</b> ${esc(w.name)}</span><span>${a ? euro(a) + tie(k) : 'cartella ' + w.card}</span></div>` }).join('');
 
 function draw(){
   document.body.classList.remove('fs');
@@ -377,7 +381,7 @@ const acts = {
   price: d => commit(() => S.opts.price = +d.c), autowin: () => commit(() => S.opts.auto = !S.opts.auto),
   start, draw(){ clearTimeout(autoT); extract() },
   every(d){ commit(() => S.every = +d.s); schedule() },
-  again(){ if(S.phase !== 'end' && !armed('again')) return; clearTimeout(autoT); commit(() => { S.phase = 'lobby'; S.draws = []; S.wins = []; S.open = 0; S.wonAt = 0; S.every = 0; S.players.forEach(p => { p.wait = false; p.seeds = [] }) }); scrollTo(0,0) },
+  again(){ if(S.phase !== 'end' && !armed('again')) return; clearTimeout(autoT); commit(() => { S.phase = 'lobby'; if(S.opts.price % 100) S.opts.price = 0; S.draws = []; S.wins = []; S.open = 0; S.wonAt = 0; S.every = 0; S.players.forEach(p => { p.wait = false; p.seeds = [] }) }); scrollTo(0,0) },
   kick(d){ if(armed('kick'+d.id)) commit(() => { S.players = S.players.filter(p => p.id !== d.id); S.out.push(d.id) }) },
   exit(){ if(!armed('exit')) return; if(isHost()){ S.phase = 'closed'; push() } else send('in', {t:'leave', id:uid}); clearInterval(joinT); setTimeout(() => leave(), 350) },
   voice(){ prefs.voice = !voiceOn(); save('prefs', prefs); draw(); prefs.voice ? speak('Voce attiva') : window.speechSynthesis?.cancel() },
@@ -403,10 +407,10 @@ let primed; document.addEventListener('click', e => {
 document.addEventListener('fullscreenchange', () => { if(full && !document.fullscreenElement){ full = false; draw() } });
 
 /* ---------- avvio / ripresa dopo ricarica ---------- */
-if(ses?.host){ const h = load('host'); if(h?.S){ S = h.S; deck = h.deck; S.every = 0; tab = mine()?.n ? 'cards' : 'board' } else ses = null }
+if(ses?.host){ const h = load('host'); if(h?.S){ S = h.S; deck = h.deck; S.every = 0; if(S.phase === 'lobby' && S.opts.price % 100) S.opts.price = 0; tab = mine()?.n ? 'cards' : 'board' } else ses = null }
 if(ses) connect();
 draw();
-if(location.hash === '#test') window.__t = {makeCard, best, get S(){return S}, get deck(){return deck}};
+if(location.hash === '#test') window.__t = {makeCard, best, get S(){return S}, get deck(){return deck}, amounts};
 }
 </script>
 </body>
