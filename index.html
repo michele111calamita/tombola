@@ -65,6 +65,7 @@ input{width:100%;height:52px;border:2px solid var(--line);border-radius:12px;pad
 .barrel.new{animation:roll .55s cubic-bezier(.2,.9,.3,1.2)}
 @keyframes roll{from{transform:translateX(120%) rotate(300deg)}}
 .say{font:400 25px/1.1 var(--num)}
+.tr{font-size:15px;opacity:.9}.ins{display:inline-block;margin-top:6px;padding:5px 10px;border-radius:10px;background:var(--gold);color:var(--ink);font-weight:800;font-size:16px;line-height:1.2;rotate:-2deg}
 .prev{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}
 .prev span{width:36px;height:36px;border-radius:50%;background:var(--wood);color:var(--ink);display:grid;place-items:center;font:400 17px/1 var(--num)}
 /* prizes */
@@ -150,7 +151,12 @@ const PREFIX = 'tombola-famiglia-v1/';
 const PRIZES = ['Ambo','Terno','Quaterna','Cinquina','Tombola'];
 const SHARE = [10,15,20,25,30]; // % del montepremi
 const PRICES = [0,20,50,100,200,300,500,1000]; // centesimi a cartella
-const SMORFIA = `L'Italia|La bambina|La gatta|Il maiale|La mano|Quella che guarda in terra|Il vaso|La Madonna|La figliolanza|I fagioli|I topolini|Il soldato|Sant'Antonio|L'ubriaco|Il ragazzo|Il sedere|La disgrazia|Il sangue|La risata|La festa|La donna nuda|Il pazzo|Lo scemo|Le guardie|Natale|Nannina|Il vaso da notte|Il seno|Il padre dei bambini|Le palle del tenente|Il padrone di casa|Il capitone|Gli anni di Cristo|La testa|L'uccellino|Le nacchere|Il monaco|Le botte|Il cappio al collo|L'ernia|Il coltello|Il caffè|Donna affacciata al balcone|Le prigioni|Il vino buono|I denari|Il morto|Il morto che parla|Il pezzo di carne|Il pane|Il giardino|La mamma|Il vecchio|Il cappello|La musica|La caduta|Il gobbo|Il pacco|I peli|Il lamento|Il cacciatore|Il morto ammazzato|La sposa|La marsina|Il pianto|Le due zitelle|Il totano nella chitarra|La zuppa cotta|Sottosopra|Il palazzo|L'omaccio|La meraviglia|L'ospedale|La grotta|Pulcinella|La fontana|I diavoli|La bella ragazza|Il ladro|La bocca|I fiori|La tavola imbandita|Il maltempo|La chiesa|Le anime del purgatorio|Il negozio|I pidocchi|I caciocavalli|La vecchia|La paura`.split('|');
+// Smorfia napoletana: nome, traduzione. Le voci registrate sono in voce/ (n = numeri, c = insulti, w/p = vincite, e = chiamate sbagliate)
+const SMORFIA = ["L'Italia", "'A piccerella", "'A gatta", "'O puorco", "'A mano", "Chella ca guarda 'nterra", "'O vasetto", "'A Maronna", "'A figliata", "'E fasule", "'E suricille", "'O surdato", "Sant'Antonio", "'O mbriaco", "'O guaglione", "'O culo", "'A disgrazia", "'O sanghe", "'A resata", "'A festa", "'A femmena annura", "'O pazzo", "'O scemo", "'E gguardie", "Natale", "Nanninella", "'O cantero", "'E zzizze", "'O pate d''e criature", "'E ppalle d''o tenente", "'O padrone 'e casa", "'O capitone", "L'anne 'e Cristo", "'A capa", "L'aucelluzzo", "'E castagnelle", "'O monaco", "'E mmazzate", "'A funa 'nganna", "'A paposcia", "'O curtiello", "'O ccafè", "'Onna pereta fore 'o barcone", "'E ccancelle", "'O vino buono", "'E denare", "'O muorto", "'O muorto che parla", "'O piezzo 'e carne", "'O ppane", "'O ciardino", "'A mamma", "'O viecchio", "'O cappiello", "'A museca", "'A caruta", "'O scartellato", "'O paccotto", "'E pile", "'O lamento", "'O cacciatore", "'O muorto acciso", "'A sposa", "'A sciammeria", "'O chianto", "'E ddoie zetelle", "'O totaro int''a chitarra", "'A zuppa cotta", "Sott'e 'ncoppa", "'O palazzo", "L'ommo 'e merda", "'A meraviglia", "'O spitale", "'A rotta", "Pullecenella", "'A funtana", "'E diavule", "'A bella figliola", "'O mariuolo", "'A vocca", "'E sciure", "'A tavula 'mbandita", "'O maletiempo", "'A chiesa", "L'anema d''o priatorio", "'A puteca", "'E perucchie", "'E casecavalle", "'A vecchia", "'A paura"];
+const TRAD = ["L'Italia", "La bambina", "La gatta", "Il maiale", "La mano", "Quella che guarda in terra", "Il vasetto", "La Madonna", "La figliolanza", "I fagioli", "I topolini", "Il soldato", "Sant'Antonio", "L'ubriaco", "Il ragazzo", "Il culo", "La disgrazia", "Il sangue", "La risata", "La festa", "La donna nuda", "Il pazzo", "Lo scemo", "Le guardie", "Natale", "Nannina", "Il vaso da notte", "Le tette", "Il padre dei bambini", "Le palle del tenente", "Il padrone di casa", "Il capitone", "Gli anni di Cristo", "La testa", "L'uccellino", "Le castagnette", "Il monaco", "Le botte", "La corda al collo", "L'ernia", "Il coltello", "Il caffè", "La donna al balcone", "Il carcere", "Il vino buono", "I soldi", "Il morto", "Il morto che parla", "Il pezzo di carne", "Il pane", "Il giardino", "La mamma", "Il vecchio", "Il cappello", "La musica", "La caduta", "Il gobbo", "Il pacco", "I peli", "Il lamento", "Il cacciatore", "Il morto ammazzato", "La sposa", "La marsina", "Il pianto", "Le due zitelle", "Il totano nella chitarra", "La zuppa cotta", "Sottosopra", "Il palazzo", "L'uomo di merda", "La meraviglia", "L'ospedale", "La grotta", "Pulcinella", "La fontana", "I diavoli", "La bella ragazza", "Il ladro", "La bocca", "I fiori", "La tavola imbandita", "Il maltempo", "La chiesa", "Le anime del purgatorio", "Il negozio", "I pidocchi", "I caciocavalli", "La vecchia", "La paura"];
+const INSULTI = ["Trmon!", "Mocc'a chitemmurt!", "Ce cazz stè a ffà?", "Vattìnn, trmon!", "Sciatavìnn a cuccà!", "Mudù, ce trmon!", "Cap d cazz!", "Statte citt, scem!", "Ce uè? Le mazzat?", "Sì propr nu trmon!", "Mè, sciam, ca stè a ffà nott!", "Va' fa 'ngul!", "Strunz'!", "Vafammocc'!", "Chi t'è mmuorto!", "Capa 'e cazz'!", "Si' na chiavica!", "Piezz' 'e mmerda!", "Nun capisce 'o cazz'!", "Scurnacchiato!", "Stateve accuorte, fetiente!", "Cesso a pedale!", "Nun te scetà, strunz'!", "E che cazz'!"];
+const SBAGLI = ["Ma ce cazz chiam? Trmon!", "'E bevuto, strunz'? Ricontrolla!", "Nun è over! Capa 'e cazz'!"];
+const VITTORIA = ["Che culo, strunz'!", "Mocc'a chitemmurt!", "Mudù, ce cul!", "Jett' 'o sanghe!", "Cacciate 'e sorde, strunz'!"];
 
 /* ---------- utilità ---------- */
 const $ = s => document.querySelector(s), app = $('#app'), dock = $('#dock');
@@ -248,6 +254,7 @@ function createRoom(){
   deck = []; connect(); draw();
 }
 function start(){
+  preload();
   deck = Array.from({length:90}, (_,i) => i+1); for(let i = 89; i > 0; i--){ const j = rnd(i+1); [deck[i],deck[j]] = [deck[j],deck[i]] }
   commit(() => { S.players.forEach(p => { p.wait = false }); { const c = cash(); S.rest0 = S.rest || 0; S.pot = Math.floor(c/100)*100; if(S.opts.price) S.rest = c - S.pot } Object.assign(S, {phase:'play', g:S.g+1, draws:[], open:0, wonAt:0, wins:[], every:0});
     S.players.forEach(p => { p.wait = false; p.seeds = Array.from({length:p.n}, () => rnd(2**31)) }) });
@@ -255,19 +262,21 @@ function start(){
 }
 function extract(){
   if(S.phase !== 'play' || S.draws.length >= 90) return;
-  commit(() => { S.draws.push(deck[S.draws.length]) }); // nessun avviso: la vincita va chiamata da chi la fa
-  schedule();
+  const w = S.wins.length;
+  commit(() => { S.draws.push(deck[S.draws.length]); if(autoWin()) award(S.open) });
+  schedule(S.wins.length > w ? 5000 : 0);
 }
-function award(p, only){ // verifica la chiamata di un giocatore
+const autoWin = () => S.opts.auto !== false; // true: l'app assegna i premi; false: vince chi chiama
+function award(p, only){
   const d = new Set(S.draws), won = [];
-  for(const pl of active()) if(pl.id === only) pl.seeds.forEach((s,i) => { if(!won.some(x => x.id === pl.id) && meets(makeCard(s), d, p)) won.push({p, id:pl.id, name:pl.name, card:i+1}) });
+  for(const pl of active()) if(!only || pl.id === only) pl.seeds.forEach((s,i) => { if(!won.some(x => x.id === pl.id) && meets(makeCard(s), d, p)) won.push({p, id:pl.id, name:pl.name, card:i+1}) });
   if(!won.length) return false;
   S.wins.push(...won);
   if(p === S.open){ S.open++; S.wonAt = S.draws.length; if(p === 4){ S.phase = 'end'; S.every = 0 } }
   return true;
 }
 function claim(id, g, p){
-  if(g !== S.g || !['play','end'].includes(S.phase)) return;
+  if(autoWin() || g !== S.g || !['play','end'].includes(S.phase)) return;
   const now = p === S.open && S.wonAt < S.draws.length, tie = p === S.open-1 && S.wonAt === S.draws.length && !S.wins.some(w => w.p === p && w.id === id);
   if(!now && !tie) return;
   commit(() => { award(p, id) }); schedule(5000);
@@ -276,22 +285,28 @@ function schedule(extra = 0){ clearTimeout(autoT); if(isHost() && S?.phase === '
 
 /* ---------- reazioni: voce, vincite, schermo acceso ---------- */
 let voiceOn = () => prefs.voice ?? isHost();
-function speak(t, cut){ if(!voiceOn() || !window.speechSynthesis) return; try { if(cut) speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t); u.lang = 'it-IT'; u.rate = .95; const v = speechSynthesis.getVoices().find(v => v.lang.startsWith('it')); if(v) u.voice = v; speechSynthesis.speak(u) } catch {} }
+const player = new Audio(), SILENCE = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQAAAAA='; let queue = [];
+const next = () => { const f = queue.shift(); if(f){ player.src = 'voce/' + f + '.mp3'; player.play().catch(() => {}) } };
+player.onended = next; player.onerror = () => { if(queue.length) next() };
+function speak(files, cut){ if(!voiceOn()) return; const busy = !player.paused && !player.ended; if(cut){ queue = [...files]; next() } else { queue.push(...files); if(!busy) next() } }
+let loaded; function preload(){ if(loaded || !voiceOn()) return; loaded = true; (async () => { for(const f of [...SMORFIA.map((_,i) => 'n'+(i+1)), ...INSULTI.map((_,i) => 'c'+i), ...VITTORIA.flatMap((_,i) => ['w'+i,'p'+i])]) try { await (await fetch('voce/'+f+'.mp3')).blob() } catch {} })() }
+const dirty = () => S?.opts.dirty !== false;
+const insult = () => { const n = S.draws.length; return dirty() && n && n % 3 === 0 ? (S.g*7 + n/3*5) % INSULTI.length : -1 }; // uno ogni tre numeri, uguale per tutti
 let rolled = false;
 function react(old){
   if(!old) return;
   rolled = S.g === old.g && S.draws.length > old.draws.length;
   if(S.g !== old.g && S.phase === 'play'){ hidePop(); tab = mine()?.n && !mine().wait ? 'cards' : 'board'; if(!isHost()) scrollTo(0,0) }
-  if(rolled){ const n = S.draws.at(-1); speak(n + '. ' + SMORFIA[n-1], true); if(prefs.auto) navigator.vibrate?.(30) }
+  if(rolled){ const n = S.draws.at(-1); const c = insult(); speak(c < 0 ? ['n'+n] : ['n'+n, 'c'+c], true); if(prefs.auto) navigator.vibrate?.(30) }
   const news = S.g === old.g ? S.wins.slice(old.wins.length) : [];
   if(news.length) popWin(news);
 }
 let popT; function hidePop(){ clearTimeout(popT); $('#pop').classList.remove('show') }
 function popWin(ws){
   const p = ws.at(-1).p, all = S.wins.filter(w => w.p === p), names = all.map(w => w.name).join(', '), am = amounts()[p];
-  $('#pop').innerHTML = `<div><h2>${PRIZES[p]}!</h2><p>${esc(names)}</p>${am ? `<small>${euro(am)}${tie(all.length)}</small>` : ''}</div>` + (p === 4 || all.some(w => w.id === uid) ? Array.from({length:22}, () => `<i style="left:${Math.random()*100}%;animation-duration:${1.6+Math.random()*2}s;animation-delay:${Math.random()*.8}s"></i>`).join('') : '');
+  $('#pop').innerHTML = `<div><h2>${PRIZES[p]}!</h2><p>${esc(names)}</p>${dirty() ? `<p style="color:var(--gold)">${esc(VITTORIA[p])}</p>` : ''}${am ? `<small>${euro(am)}${tie(all.length)}</small>` : ''}</div>` + (p === 4 || all.some(w => w.id === uid) ? Array.from({length:22}, () => `<i style="left:${Math.random()*100}%;animation-duration:${1.6+Math.random()*2}s;animation-delay:${Math.random()*.8}s"></i>`).join('') : '');
   $('#pop').classList.add('show'); clearTimeout(popT); popT = setTimeout(hidePop, p === 4 ? 6500 : 3600);
-  speak(`${PRIZES[p]}! ${names}`); if(all.some(w => w.id === uid)) navigator.vibrate?.([120,60,120,60,240]);
+  speak([(dirty() ? 'w' : 'p') + p]); if(all.some(w => w.id === uid)) navigator.vibrate?.([120,60,120,60,240]);
 }
 $('#pop').onclick = hidePop;
 let lock; async function wake(){ try { if(ses && document.visibilityState === 'visible' && (!lock || lock.released)) lock = await navigator.wakeLock?.request('screen') } catch {} }
@@ -325,8 +340,9 @@ function lobby(){
   <section class="sheet"><h2>${S.players.length === 1 ? 'Un giocatore' : S.players.length + ' giocatori'}, ${tot} cartelle</h2>${people()}</section>
   <section class="sheet"><div class="row"><b>Le tue cartelle</b>${stepper('nn', p ? p.n : me.n, isHost() ? 0 : 1)}</div>
   ${isHost() ? `<div class="row" style="flex-wrap:wrap;padding:8px 0"><span><b>Prezzo a cartella, in euro</b></span><div class="seg" style="flex:1 1 100%;display:grid;grid-template-columns:repeat(4,1fr)">${PRICES.map(c => `<button data-a="price" data-c="${c}" aria-pressed="${o.price === c}">${c ? (c/100).toLocaleString('it-IT',{minimumFractionDigits:c%100 ? 2 : 0})  : 'Gratis'}</button>`).join('')}</div></div>
-  <div class="row"><small style="font-size:15px">L'app non avvisa chi vince: stai attento alle tue cartelle e premi il pulsante quando fai ambo, terno e così via.</small></div>`
-  : `<div class="row"><span><b>${o.price ? euro(o.price) + ' a cartella' : 'Si gioca gratis'}</b><small>L'app non avvisa chi vince: stai attento e premi il pulsante quando fai ambo, terno e così via.</small></span></div>`}</section>`;
+  <div class="row"><span><b>Insulti</b><small>In napoletano e barese. Spegnili se ci sono bambini.</small></span>${sw('dirty', dirty(), 'Insulti')}</div>
+  <div class="row"><span><b>Vincite assegnate da sole</b><small>${autoWin() ? 'L\'app riconosce ambo, terno e gli altri.' : 'L\'app non avvisa: vince chi se ne accorge e preme il pulsante.'}</small></span>${sw('autowin', autoWin(), 'Vincite assegnate da sole')}</div>`
+  : `<div class="row"><span><b>${o.price ? euro(o.price) + ' a cartella' : 'Si gioca gratis'}</b><small>${autoWin() ? 'L\'app riconosce le vincite da sola.' : 'L\'app non avvisa: stai attento e premi il pulsante quando fai ambo, terno e così via.'}</small></span></div>`}</section>`;
   if(o.price && tot) app.innerHTML += `<section class="sheet"><h2>Montepremi ${euro(pot())}</h2>${amounts().map((a,i) => `<div class="row" style="min-height:40px"><span>${PRIZES[i]}</span><b>${euro(a)}</b></div>`).join('')}${cash() > pot() ? `<p style="margin-top:8px;color:var(--mute);font-size:15px">Avanzano ${euro(cash()-pot())}: passano al montepremi della prossima partita.</p>` : ''}</section>`;
   setDock(isHost() ? `<button class="btn" data-a="start" ${tot ? '' : 'disabled'}>Inizia la partita</button>` : `<p style="text-align:center;font-weight:600">${p ? 'Sei dentro. Si parte quando chi conduce dà il via.' : 'Sto entrando…'}</p>`);
 }
@@ -335,7 +351,7 @@ function setDock(h){ dock.innerHTML = h ? `<div class="dock"><div>${h}</div></di
 function game(){
   const p = mine(), last = S.draws.at(-1), am = amounts(), has = p && !p.wait && p.seeds.length;
   const tieP = S.wonAt === S.draws.length && S.open > 0 ? S.open-1 : S.open;
-  const canCall = has && tieP < 5 && S.draws.length && !S.wins.some(w => w.id === uid && w.p === tieP);
+  const canCall = !autoWin() && has && tieP < 5 && S.draws.length && !S.wins.some(w => w.id === uid && w.p === tieP);
   if(full && has && S.phase === 'play'){
     document.body.classList.add('fs'); rolled = false;
     app.innerHTML = `<div class="fsgrid" style="--c:1;--l:${p.seeds.length > 1 ? 2 : 1}">${p.seeds.map((s,i) => cardHTML(makeCard(s), i, S.g+'-'+i)).join('')}</div>
@@ -348,7 +364,7 @@ function game(){
    : has ? `<div class="row" style="margin-top:8px"><span><b>Segna da solo</b></span>${sw('automark', prefs.auto, 'Segna i numeri da solo')}</div>` + `<button class="btn alt" data-a="full" style="margin-top:4px">Schermo intero: solo cartelle</button>` + p.seeds.map((s,i) => cardHTML(makeCard(s), i, S.g+'-'+i)).join('')
    : `<section class="sheet"><p>${p?.wait ? 'Partita già iniziata: le tue cartelle arrivano alla prossima.' : 'Non hai cartelle in questa partita: segui il tabellone.'}</p></section>`;
   app.innerHTML = bar() + (S.phase === 'end' ? `<section class="sheet"><h2>Partita finita</h2>${wins()}</section>` : '') +
-  `<div class="draw"><div class="barrel${rolled ? ' new' : ''}">${last || '?'}</div><div><p class="say">${last ? SMORFIA[last-1] : 'Pronti!'}</p><div class="prev">${S.draws.slice(-5,-1).reverse().map(n => `<span>${n}</span>`).join('')}</div></div></div>
+  `<div class="draw"><div class="barrel${rolled ? ' new' : ''}">${last || '?'}</div><div><p class="say">${last ? esc(SMORFIA[last-1]) : 'Pronti!'}</p>${last ? `<p class="tr">${esc(TRAD[last-1])}</p>` : ''}${insult() >= 0 ? `<p class="ins">${esc(INSULTI[insult()])}</p>` : ''}<div class="prev">${S.draws.slice(-5,-1).reverse().map(n => `<span>${n}</span>`).join('')}</div></div></div>
   <div class="prizes">${PRIZES.map((x,i) => { const w = S.wins.filter(w => w.p === i); return `<div class="${w.length ? 'won' : i === S.open ? 'open' : ''}">${x}<span>${w.length ? esc(w.map(y => y.name).join(', ')) : am[i] ? euro(am[i]) : i === S.open ? 'in gioco' : '–'}</span></div>` }).join('')}</div>
   <div class="tabs" role="tablist">${T.map(([k,l]) => `<button role="tab" data-a="tab" data-t="${k}" aria-selected="${tab === k}">${l}</button>`).join('')}</div>${body}`;
   rolled = false;
@@ -379,16 +395,16 @@ const acts = {
   create(){ if(readName()){ createRoom(); scrollTo(0,0) } },
   async share(){ const t = 'Giochiamo a tombola! Entra da qui: ', u = link(); try { if(navigator.share) return await navigator.share({title:'Tombola', text:t, url:u}) } catch(e){ if(e.name === 'AbortError') return } try { await navigator.clipboard.writeText(t+u); toast('Link copiato') } catch { toast(u) } },
   price: d => commit(() => S.opts.price = +d.c),
-  start, draw(){ clearTimeout(autoT); extract() },
+  autowin: () => commit(() => S.opts.auto = !autoWin()), dirty: () => commit(() => S.opts.dirty = !dirty()), start, draw(){ clearTimeout(autoT); extract() },
   every(d){ commit(() => S.every = +d.s); schedule() },
   again(){ if(S.phase !== 'end' && !armed('again')) return; clearTimeout(autoT); const done = S.phase === 'end'; commit(() => { S.phase = 'lobby'; if(!done) S.rest = S.rest0 || 0; S.draws = []; S.wins = []; S.open = 0; S.wonAt = 0; S.every = 0; S.players.forEach(p => { p.wait = false; p.seeds = [] }) }); scrollTo(0,0) },
   kick(d){ if(armed('kick'+d.id)) commit(() => { S.players = S.players.filter(p => p.id !== d.id); S.out.push(d.id) }) },
   exit(){ if(!armed('exit')) return; if(isHost()){ S.phase = 'closed'; push() } else send('in', {t:'leave', id:uid}); clearInterval(joinT); setTimeout(() => leave(), 350) },
-  voice(){ prefs.voice = !voiceOn(); save('prefs', prefs); draw(); prefs.voice ? speak('Voce attiva') : window.speechSynthesis?.cancel() },
+  voice(){ prefs.voice = !voiceOn(); save('prefs', prefs); draw(); if(prefs.voice){ preload(); speak([S?.draws.length ? 'n'+S.draws.at(-1) : 'p0'], true) } else { queue = []; player.pause() } },
   automark(){ if(prefs.auto) mine().seeds.forEach((s,i) => { marks[S.g+'-'+i] = makeCard(s).flat().filter(n => S.draws.includes(n)) }); prefs.auto = !prefs.auto; save('prefs', prefs); save('marks', marks); draw() },
   full(){ full = !full; const e = document.documentElement; try { full ? e.requestFullscreen?.({navigationUI:'hide'})?.catch(() => {}) : document.fullscreenElement && document.exitFullscreen()?.catch(() => {}) } catch {} draw(); scrollTo(0,0) },
   tab(d){ tab = d.t; draw() },
-  claim(d){ const p = +d.p, dr = new Set(S.draws); if(!mine().seeds.some(s => meets(makeCard(s), dr, p))){ toast('Non ancora: controlla la cartella'); return }
+  claim(d){ const p = +d.p, dr = new Set(S.draws); if(!mine().seeds.some(s => meets(makeCard(s), dr, p))){ if(dirty()){ const e = rnd(SBAGLI.length); toast(SBAGLI[e]); speak(['e'+e], true) } else toast('Non ancora: controlla la cartella'); return }
     if(isHost()) claim(uid, S.g, p); else toast(send('in', {t:'claim', id:uid, g:S.g, p}) ? 'Chiamata inviata!' : 'Connessione assente, riprova') },
   mark(d, b){ if(prefs.auto) return; const n = +d.n; if(!S.draws.includes(n)){ b.classList.remove('no'); void b.offsetWidth; b.classList.add('no'); toast(`Il ${n} non è ancora uscito`); return }
     const a = marks[d.k] ||= []; const i = a.indexOf(n); i < 0 ? a.push(n) : a.splice(i,1); for(const k in marks) if(!k.startsWith(S.g+'-')) delete marks[k]; save('marks', marks); b.classList.toggle('on', i < 0); b.setAttribute('aria-pressed', i < 0); navigator.vibrate?.(15) }
@@ -400,7 +416,7 @@ function cards(x){
   save('me', me);
 }
 let primed; document.addEventListener('click', e => {
-  if(!primed){ primed = true; try { speechSynthesis.speak(new SpeechSynthesisUtterance('')) } catch {} } // iOS sblocca la voce solo al primo tocco
+  if(!primed){ primed = true; if(player.paused && !player.src){ player.src = SILENCE; player.play().catch(() => {}) } } // iOS sblocca l'audio solo al primo tocco
   wake(); const b = e.target.closest('[data-a]'); if(b) acts[b.dataset.a]?.(b.dataset, b);
 });
 
