@@ -244,7 +244,7 @@ function hostGet(m){
 }
 function createRoom(){
   ses = {room: code5(), host:true}; save('ses', ses);
-  S = {v:Date.now(), phase:'lobby', g:0, draws:[], open:0, wonAt:0, wins:[], out:[], opts:{price:0, auto:true}, host:uid, every:0, players:[{id:uid, name:me.name, n:me.n, seeds:[], wait:false}]};
+  S = {v:Date.now(), phase:'lobby', g:0, draws:[], open:0, wonAt:0, wins:[], out:[], opts:{price:0}, host:uid, every:0, players:[{id:uid, name:me.name, n:me.n, seeds:[], wait:false}]};
   deck = []; connect(); draw();
 }
 function start(){
@@ -255,20 +255,19 @@ function start(){
 }
 function extract(){
   if(S.phase !== 'play' || S.draws.length >= 90) return;
-  const w = S.wins.length;
-  commit(() => { S.draws.push(deck[S.draws.length]); if(S.opts.auto) award(S.open) });
-  schedule(S.wins.length > w ? 5000 : 0);
+  commit(() => { S.draws.push(deck[S.draws.length]) }); // nessun avviso: la vincita va chiamata da chi la fa
+  schedule();
 }
-function award(p, only){
+function award(p, only){ // verifica la chiamata di un giocatore
   const d = new Set(S.draws), won = [];
-  for(const pl of active()) if(!only || pl.id === only) pl.seeds.forEach((s,i) => { if(!won.some(x => x.id === pl.id) && meets(makeCard(s), d, p)) won.push({p, id:pl.id, name:pl.name, card:i+1}) });
+  for(const pl of active()) if(pl.id === only) pl.seeds.forEach((s,i) => { if(!won.some(x => x.id === pl.id) && meets(makeCard(s), d, p)) won.push({p, id:pl.id, name:pl.name, card:i+1}) });
   if(!won.length) return false;
   S.wins.push(...won);
   if(p === S.open){ S.open++; S.wonAt = S.draws.length; if(p === 4){ S.phase = 'end'; S.every = 0 } }
   return true;
 }
 function claim(id, g, p){
-  if(S.opts.auto || g !== S.g || !['play','end'].includes(S.phase)) return;
+  if(g !== S.g || !['play','end'].includes(S.phase)) return;
   const now = p === S.open && S.wonAt < S.draws.length, tie = p === S.open-1 && S.wonAt === S.draws.length && !S.wins.some(w => w.p === p && w.id === id);
   if(!now && !tie) return;
   commit(() => { award(p, id) }); schedule(5000);
@@ -326,8 +325,8 @@ function lobby(){
   <section class="sheet"><h2>${S.players.length === 1 ? 'Un giocatore' : S.players.length + ' giocatori'}, ${tot} cartelle</h2>${people()}</section>
   <section class="sheet"><div class="row"><b>Le tue cartelle</b>${stepper('nn', p ? p.n : me.n, isHost() ? 0 : 1)}</div>
   ${isHost() ? `<div class="row" style="flex-wrap:wrap;padding:8px 0"><span><b>Prezzo a cartella, in euro</b></span><div class="seg" style="flex:1 1 100%;display:grid;grid-template-columns:repeat(4,1fr)">${PRICES.map(c => `<button data-a="price" data-c="${c}" aria-pressed="${o.price === c}">${c ? (c/100).toLocaleString('it-IT',{minimumFractionDigits:c%100 ? 2 : 0})  : 'Gratis'}</button>`).join('')}</div></div>
-  <div class="row"><span><b>Vincite assegnate da sole</b><small>${o.auto ? 'L\'app riconosce ambo, terno e gli altri.' : 'Vince solo chi preme il pulsante in tempo.'}</small></span>${sw('autowin', o.auto, 'Vincite assegnate da sole')}</div>`
-  : `<div class="row"><span><b>${o.price ? euro(o.price) + ' a cartella' : 'Si gioca gratis'}</b><small>${o.auto ? 'L\'app riconosce le vincite da sola.' : 'Quando fai ambo, premi il pulsante: vince chi chiama.'}</small></span></div>`}</section>`;
+  <div class="row"><small style="font-size:15px">L'app non avvisa chi vince: stai attento alle tue cartelle e premi il pulsante quando fai ambo, terno e così via.</small></div>`
+  : `<div class="row"><span><b>${o.price ? euro(o.price) + ' a cartella' : 'Si gioca gratis'}</b><small>L'app non avvisa chi vince: stai attento e premi il pulsante quando fai ambo, terno e così via.</small></span></div>`}</section>`;
   if(o.price && tot) app.innerHTML += `<section class="sheet"><h2>Montepremi ${euro(pot())}</h2>${amounts().map((a,i) => `<div class="row" style="min-height:40px"><span>${PRIZES[i]}</span><b>${euro(a)}</b></div>`).join('')}${cash() > pot() ? `<p style="margin-top:8px;color:var(--mute);font-size:15px">Avanzano ${euro(cash()-pot())}: passano al montepremi della prossima partita.</p>` : ''}</section>`;
   setDock(isHost() ? `<button class="btn" data-a="start" ${tot ? '' : 'disabled'}>Inizia la partita</button>` : `<p style="text-align:center;font-weight:600">${p ? 'Sei dentro. Si parte quando chi conduce dà il via.' : 'Sto entrando…'}</p>`);
 }
@@ -336,7 +335,7 @@ function setDock(h){ dock.innerHTML = h ? `<div class="dock"><div>${h}</div></di
 function game(){
   const p = mine(), last = S.draws.at(-1), am = amounts(), has = p && !p.wait && p.seeds.length;
   const tieP = S.wonAt === S.draws.length && S.open > 0 ? S.open-1 : S.open;
-  const canCall = !S.opts.auto && has && tieP < 5 && S.draws.length && !S.wins.some(w => w.id === uid && w.p === tieP);
+  const canCall = has && tieP < 5 && S.draws.length && !S.wins.some(w => w.id === uid && w.p === tieP);
   if(full && has && S.phase === 'play'){
     document.body.classList.add('fs'); rolled = false;
     app.innerHTML = `<div class="fsgrid" style="--c:1;--l:${p.seeds.length > 1 ? 2 : 1}">${p.seeds.map((s,i) => cardHTML(makeCard(s), i, S.g+'-'+i)).join('')}</div>
@@ -379,7 +378,7 @@ const acts = {
   'n-': () => cards(-1), 'n+': () => cards(1),
   create(){ if(readName()){ createRoom(); scrollTo(0,0) } },
   async share(){ const t = 'Giochiamo a tombola! Entra da qui: ', u = link(); try { if(navigator.share) return await navigator.share({title:'Tombola', text:t, url:u}) } catch(e){ if(e.name === 'AbortError') return } try { await navigator.clipboard.writeText(t+u); toast('Link copiato') } catch { toast(u) } },
-  price: d => commit(() => S.opts.price = +d.c), autowin: () => commit(() => S.opts.auto = !S.opts.auto),
+  price: d => commit(() => S.opts.price = +d.c),
   start, draw(){ clearTimeout(autoT); extract() },
   every(d){ commit(() => S.every = +d.s); schedule() },
   again(){ if(S.phase !== 'end' && !armed('again')) return; clearTimeout(autoT); const done = S.phase === 'end'; commit(() => { S.phase = 'lobby'; if(!done) S.rest = S.rest0 || 0; S.draws = []; S.wins = []; S.open = 0; S.wonAt = 0; S.every = 0; S.players.forEach(p => { p.wait = false; p.seeds = [] }) }); scrollTo(0,0) },
