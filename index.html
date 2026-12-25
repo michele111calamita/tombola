@@ -102,6 +102,21 @@ input{width:100%;height:52px;border:2px solid var(--line);border-radius:12px;pad
 .dock>div{max-width:528px;margin:auto;display:grid;gap:10px}
 .dock .two{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center;font-size:15px;font-weight:600}
 .dock .seg{background:var(--red)}.dock .seg button[aria-pressed=true]{background:#fff;color:var(--ink)}
+/* schermo intero: solo cartelle */
+.fs .wrap{max-width:none;height:100dvh;padding:calc(6px + env(safe-area-inset-top)) calc(8px + env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) calc(8px + env(safe-area-inset-left));display:flex;flex-direction:column;gap:6px}
+.fsbar{display:flex;align-items:center;gap:8px;flex:none}
+.fsnum{flex:1;display:flex;align-items:center;gap:4px;overflow-x:auto;scrollbar-width:none;height:44px}.fsnum::-webkit-scrollbar{display:none}
+.fsnum span,.fsnum b{flex:none;width:27px;height:27px;border-radius:50%;background:var(--wood);color:var(--ink);display:grid;place-items:center;font:400 14px/1 var(--num)}
+.fsnum b{width:40px;height:40px;font-size:21px;background:#fff}
+.fsbar .ib{flex:none}.fsbar .go{background:var(--gold);color:var(--ink)}.fsbar .x{width:44px;padding:0;font-size:24px;line-height:1}
+.fsgrid{flex:1;min-height:0;display:grid;grid-template-columns:repeat(var(--c),minmax(0,1fr));grid-auto-rows:minmax(0,1fr);gap:8px;align-items:center}
+.fsgrid .cart{margin:0;padding:5px;height:100%;max-height:52vw;container-type:size;box-shadow:none}
+.fsgrid header{display:none}
+.fsgrid .grid{height:100%;grid-template-rows:repeat(3,minmax(0,1fr))}
+.fsgrid .grid>*{aspect-ratio:auto;min-height:0}
+.fsgrid .grid .n{font-size:min(7.4cqw,24cqh)}
+.fsgrid .n.on::before{inset:0;margin:auto;height:84%;max-width:92%;aspect-ratio:1.05}
+@media(orientation:landscape){.fsgrid{--c:var(--l)!important}.fsgrid .cart{max-height:none}}
 /* overlay */
 #pop{position:fixed;inset:0;display:none;place-items:center;background:#5c0b12e6;z-index:9;padding:20px;text-align:center}
 #pop.show{display:grid}
@@ -170,7 +185,7 @@ const uid = load('uid') || Array.from({length:12}, () => 'abcdefghijkmnpqrstuvwx
 let me = load('me', {name:'', n:2});       // nome e numero di cartelle
 let ses = load('ses');                      // {room, host}
 let S = null, deck = [];                    // stato condiviso; il mazzo resta solo sul telefono di chi conduce
-let marks = load('marks', {}), prefs = load('prefs', {}), tab = 'cards';
+let marks = load('marks', {}), prefs = load('prefs', {}), tab = 'cards', full = false;
 let conns = [], online = false, lost = false, joinT, autoT, lostT, arm = '', homeErr = '';
 const url = new URL(location.href); const linkCode = (url.searchParams.get('s') || '').toUpperCase().replace(/[^A-Z]/g,'').slice(0,5);
 if(ses && linkCode && ses.room !== linkCode) ses = null;
@@ -315,18 +330,25 @@ function setDock(h){ dock.innerHTML = h ? `<div class="dock"><div>${h}</div></di
 
 function game(){
   const p = mine(), last = S.draws.at(-1), am = amounts(), has = p && !p.wait && p.seeds.length;
+  const tieP = S.wonAt === S.draws.length && S.open > 0 ? S.open-1 : S.open;
+  const canCall = !S.opts.auto && has && tieP < 5 && S.draws.length && !S.wins.some(w => w.id === uid && w.p === tieP);
+  if(full && has && S.phase === 'play'){
+    document.body.classList.add('fs'); rolled = false;
+    app.innerHTML = `<div class="fsgrid" style="--c:1;--l:${p.seeds.length > 1 ? 2 : 1}">${p.seeds.map((s,i) => cardHTML(makeCard(s), i, S.g+'-'+i)).join('')}</div>
+    <div class="fsbar"><div class="fsnum" tabindex="0" aria-label="Numeri estratti, dal più recente">${last ? `<b>${last}</b>` + S.draws.slice(0,-1).reverse().map(n => `<span>${n}</span>`).join('') : 'Si comincia!'}</div>${canCall ? `<button class="ib" data-a="claim" data-p="${tieP}" style="background:#fff;color:var(--ink)">${PRIZES[tieP]}!</button>` : ''}${isHost() && S.draws.length < 90 ? '<button class="ib go" data-a="draw">Estrai</button>' : ''}<button class="ib x" data-a="full" aria-label="Chiudi lo schermo intero">×</button></div>`;
+    setDock(''); return;
+  }
   const T = [['cards','Cartelle'],['board','Tabellone'],['ppl','Giocatori']];
   const body = tab === 'board' ? `<div class="board">${Array.from({length:90}, (_,i) => `<span class="${i+1 === last ? 'last' : S.draws.includes(i+1) ? 'on' : ''}">${i+1}</span>`).join('')}</div>`
    : tab === 'ppl' ? `<section class="sheet">${people()}</section>${S.wins.length ? `<section class="sheet"><h2>Vincite</h2>${wins()}</section>` : ''}`
-   : has ? `<div class="row" style="margin-top:8px"><span><b>Segna da solo</b></span>${sw('automark', prefs.auto, 'Segna i numeri da solo')}</div>` + p.seeds.map((s,i) => cardHTML(makeCard(s), i, S.g+'-'+i)).join('')
+   : has ? `<div class="row" style="margin-top:8px"><span><b>Segna da solo</b></span>${sw('automark', prefs.auto, 'Segna i numeri da solo')}</div>` + `<button class="btn alt" data-a="full" style="margin-top:4px">Schermo intero: solo cartelle</button>` + p.seeds.map((s,i) => cardHTML(makeCard(s), i, S.g+'-'+i)).join('')
    : `<section class="sheet"><p>${p?.wait ? 'Partita già iniziata: le tue cartelle arrivano alla prossima.' : 'Non hai cartelle in questa partita: segui il tabellone.'}</p></section>`;
   app.innerHTML = bar() + (S.phase === 'end' ? `<section class="sheet"><h2>Partita finita</h2>${wins()}</section>` : '') +
   `<div class="draw"><div class="barrel${rolled ? ' new' : ''}">${last || '?'}</div><div><p class="say">${last ? SMORFIA[last-1] : 'Pronti!'}</p><div class="prev">${S.draws.slice(-5,-1).reverse().map(n => `<span>${n}</span>`).join('')}</div></div></div>
   <div class="prizes">${PRIZES.map((x,i) => { const w = S.wins.filter(w => w.p === i); return `<div class="${w.length ? 'won' : i === S.open ? 'open' : ''}">${x}<span>${w.length ? esc(w.map(y => y.name).join(', ')) : am[i] ? euro(am[i]) : i === S.open ? 'in gioco' : '–'}</span></div>` }).join('')}</div>
   <div class="tabs" role="tablist">${T.map(([k,l]) => `<button role="tab" data-a="tab" data-t="${k}" aria-selected="${tab === k}">${l}</button>`).join('')}</div>${body}`;
   rolled = false;
-  const tieP = S.wonAt === S.draws.length && S.open > 0 ? S.open-1 : S.open;
-  const call = !S.opts.auto && has && tieP < 5 && S.draws.length && !S.wins.some(w => w.id === uid && w.p === tieP) ? `<button class="btn" data-a="claim" data-p="${tieP}" style="background:#fff;box-shadow:0 4px 0 #cdb8b0">Ho fatto ${PRIZES[tieP].toLowerCase()}!</button>` : '';
+  const call = canCall ? `<button class="btn" data-a="claim" data-p="${tieP}" style="background:#fff;box-shadow:0 4px 0 #cdb8b0">Ho fatto ${PRIZES[tieP].toLowerCase()}!</button>` : '';
   setDock(call + (isHost() ? S.phase === 'end' ? `<button class="btn" data-a="again">Nuova partita</button>`
    : `<button class="btn" data-a="draw" ${S.draws.length >= 90 ? 'disabled' : ''}>${S.draws.length >= 90 ? 'Numeri finiti' : 'Estrai un numero'}</button><div class="two"><span>${S.draws.length} estratti<br><button data-a="again" style="text-decoration:underline;min-height:32px;padding:0">${arm === 'again' ? 'Sicuro? Annullo la partita' : 'Ricomincia'}</button></span><div class="seg" role="group" aria-label="Estrazione automatica">${[0,4,6,9].map(s => `<button data-a="every" data-s="${s}" aria-pressed="${S.every === s}">${s ? s+' s' : 'A mano'}</button>`).join('')}</div></div>`
    : S.phase === 'end' ? '<p style="text-align:center;font-weight:600">Aspetta la prossima partita: resti nella stanza.</p>' : ''));
@@ -334,6 +356,7 @@ function game(){
 const wins = () => S.wins.map(w => { const k = S.wins.filter(x => x.p === w.p).length, a = amounts()[w.p]; return `<div class="row" style="min-height:44px"><span><b>${PRIZES[w.p]}</b> ${esc(w.name)}</span><span>${a ? euro(Math.floor(a/k)) : 'cartella ' + w.card}</span></div>` }).join('');
 
 function draw(){
+  document.body.classList.remove('fs');
   if(!ses) return home();
   if(!S){ app.innerHTML = bar() + `<section class="sheet"><h2>${lost ? 'Non trovo la stanza' : 'Entro nella stanza…'}</h2><p>${lost ? 'Controlla il codice con chi conduce e che la sua app sia aperta. Continuo a provare.' : 'Ci vuole un secondo.'}</p></section>`; setDock(''); return }
   if(S.phase === 'closed'){ leave('Chi conduce ha chiuso la stanza.'); return }
@@ -359,6 +382,7 @@ const acts = {
   exit(){ if(!armed('exit')) return; if(isHost()){ S.phase = 'closed'; push() } else send('in', {t:'leave', id:uid}); clearInterval(joinT); setTimeout(() => leave(), 350) },
   voice(){ prefs.voice = !voiceOn(); save('prefs', prefs); draw(); prefs.voice ? speak('Voce attiva') : window.speechSynthesis?.cancel() },
   automark(){ if(prefs.auto) mine().seeds.forEach((s,i) => { marks[S.g+'-'+i] = makeCard(s).flat().filter(n => S.draws.includes(n)) }); prefs.auto = !prefs.auto; save('prefs', prefs); save('marks', marks); draw() },
+  full(){ full = !full; const e = document.documentElement; try { full ? e.requestFullscreen?.({navigationUI:'hide'})?.catch(() => {}) : document.fullscreenElement && document.exitFullscreen()?.catch(() => {}) } catch {} draw(); scrollTo(0,0) },
   tab(d){ tab = d.t; draw() },
   claim(d){ const p = +d.p, dr = new Set(S.draws); if(!mine().seeds.some(s => meets(makeCard(s), dr, p))){ toast('Non ancora: controlla la cartella'); return }
     if(isHost()) claim(uid, S.g, p); else toast(send('in', {t:'claim', id:uid, g:S.g, p}) ? 'Chiamata inviata!' : 'Connessione assente, riprova') },
@@ -375,6 +399,8 @@ let primed; document.addEventListener('click', e => {
   if(!primed){ primed = true; try { speechSynthesis.speak(new SpeechSynthesisUtterance('')) } catch {} } // iOS sblocca la voce solo al primo tocco
   wake(); const b = e.target.closest('[data-a]'); if(b) acts[b.dataset.a]?.(b.dataset, b);
 });
+
+document.addEventListener('fullscreenchange', () => { if(full && !document.fullscreenElement){ full = false; draw() } });
 
 /* ---------- avvio / ripresa dopo ricarica ---------- */
 if(ses?.host){ const h = load('host'); if(h?.S){ S = h.S; deck = h.deck; S.every = 0; tab = mine()?.n ? 'cards' : 'board' } else ses = null }
